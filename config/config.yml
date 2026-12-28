@@ -1,0 +1,45 @@
+# Housing.com Scraper — MahaRERA/Pune adaptation
+# Run: python pipeline/run_scrape.py --config config/config.yml
+# ─────────────────────────────────────────────────────────────────────────────
+
+mode: list   # list | discover
+
+# Default city — confirmed against the live MahaRERA portal that P50500000005
+# (row 1 of the uploaded sheet) is registered in Nagpur district, and multiple
+# project names mention Nagpur directly. Double check this matches your intent
+# before a full run — it's a different city than earlier test rows assumed.
+city: nagpur
+
+output:
+  dir: output/
+  format: both   # json | csv | both
+
+rate_limit:
+  between_projects: 45  # seconds between project fetches — backup_brochures.py found
+                        # Akamai reasserts its block well before 4s is enough
+  ddg_cooldown: 1800    # seconds to wait before Pass 2 (retries "fetch failed" too,
+                        # not just DDG misses) — a same-day block took ~30 min of
+                        # zero traffic to actually clear, 180s wasn't close to enough
+
+
+# ── List mode ────────────────────────────────────────────────────────────────
+# projects_csv points at the converted file: 353 rows from the uploaded
+# projects.xlsx that are missing 'units' and/or 'config' (284 already-complete
+# rows were excluded — no need to re-scrape those).
+# Columns: name, rera_id. No district column was available in the source file,
+# so search relies on 'city' above as the location hint for all rows.
+# Reference input lists (this CSV, projects.xlsx, etc.) live in config/ —
+# place the file here as config/projects.csv before running.
+projects_csv: config/projects.csv
+
+
+# ── Discover mode ─────────────────────────────────────────────────────────────
+# Switch mode to "discover" above to use this section instead of a known list.
+# The scraper paginates Housing.com search results and scrapes every project found.
+#
+discover:
+  city: nagpur
+  bhk: [1, 2, 3]      # optional — filters by BHK type in search URL
+  max_pages: 5        # how many Housing.com search result pages to crawl
+  min_price_cr: null  # optional post-scrape filter, e.g. 0.5
+  max_price_cr: null  # optional post-scrape filter, e.g. 2.0
